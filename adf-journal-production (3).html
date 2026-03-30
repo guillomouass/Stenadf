@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#002D62">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ADF — Journal de Production</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bleu: #002D62;
+  --gris-fond: #f0f3f8;
+  --gris-border: #d8e0ee;
+  --gris-label: #6b7fa3;
+  --texte: #0d1e3a;
+  --vert: #16a34a;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 12px rgba(0,45,98,0.10);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; font-family: 'Barlow', sans-serif; background: var(--bleu); overflow: hidden; }
+#app { width: 100%; height: 100%; position: relative; overflow: hidden; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; animation: fadeScreen 0.22s ease both; }
+@keyframes fadeScreen { from { opacity:0; } to { opacity:1; } }
+@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+/* SCREEN 1 */
+#screen1 { background: var(--bleu); align-items: center; justify-content: center; }
+.s1-content { display:flex; flex-direction:column; align-items:center; gap:26px; padding:40px 32px; z-index:1; animation: fadeUp 0.6s ease both; width:100%; max-width:480px; }
+.logo-row { display:flex; align-items:center; gap:16px; }
+.logo-groupe { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700; letter-spacing:.25em; color:white; opacity:.8; }
+.logo-adf { font-family:'Barlow Condensed',sans-serif; font-size:54px; font-weight:800; color:white; letter-spacing:.04em; line-height:1; }
+.logo-tagline { font-size:9px; font-weight:600; letter-spacing:.16em; color:white; opacity:.5; margin-top:2px; }
+.s1-divider { width:40px; height:1px; background:rgba(255,255,255,.2); }
+.s1-title { font-family:'Barlow Condensed',sans-serif; font-size:17px; font-weight:700; letter-spacing:.12em; color:white; opacity:.9; text-align:center; }
+.btn-start { width:78px; height:78px; background:white; border-radius:50%; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 8px rgba(255,255,255,.1),0 0 0 16px rgba(255,255,255,.05); margin-top:6px; transition:transform .15s; }
+.btn-start:active { transform:scale(.92); }
+.btn-start svg { margin-left:4px; }
+.s1-cta { font-size:10px; font-weight:600; letter-spacing:.14em; color:white; opacity:.45; margin-top:-10px; }
+
+/* HEADERS */
+.s-header { background:var(--bleu); padding:14px 18px 16px; flex-shrink:0; }
+.header-row { display:flex; align-items:center; gap:10px; }
+.btn-back { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.15); border:none; color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .15s; }
+.btn-back:active { background:rgba(255,255,255,.3); }
+.header-title { font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:700; letter-spacing:.08em; color:white; }
+
+/* BODY */
+.s-body { flex:1; overflow-y:auto; padding:14px; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:12px; }
+.form-card { background:#fff; border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); border:.5px solid var(--gris-border); }
+.field-label { font-size:10px; font-weight:700; letter-spacing:.1em; color:var(--gris-label); margin-bottom:6px; display:block; }
+.field-input { width:100%; padding:11px 14px; border:1.5px solid var(--gris-border); border-radius:var(--radius-sm); font-family:'Barlow',sans-serif; font-size:15px; font-weight:500; color:var(--texte); background:#f8fafd; -webkit-appearance:none; appearance:none; transition:border-color .15s; outline:none; }
+.field-input:focus { border-color:var(--bleu); background:white; }
+select.field-input { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7fa3' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; cursor:pointer; }
+.field-input::placeholder { color:#b0bdd4; }
+.seg-group { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+.seg-option { padding:11px 8px; border-radius:var(--radius-sm); border:1.5px solid var(--gris-border); background:#f8fafd; font-family:'Barlow',sans-serif; font-size:12px; font-weight:600; color:var(--gris-label); cursor:pointer; text-align:center; transition:all .15s; }
+.seg-option.active { background:var(--bleu); color:white; border-color:var(--bleu); }
+.seg-option:active { transform:scale(.97); }
+.btn-primary { width:100%; padding:15px; background:var(--bleu); color:white; border:none; border-radius:var(--radius); font-family:'Barlow Condensed',sans-serif; font-size:16px; font-weight:700; letter-spacing:.1em; cursor:pointer; transition:all .15s; box-shadow:0 4px 16px rgba(0,45,98,.3); display:flex; align-items:center; justify-content:center; gap:8px; }
+.btn-primary:active { transform:scale(.98); }
+.btn-primary:disabled { background:#c0cce0; box-shadow:none; cursor:not-allowed; }
+
+/* SCREEN 3 */
+.prod-header { background:var(--bleu); padding:12px 16px 14px; flex-shrink:0; }
+.prod-header-row { display:flex; align-items:center; gap:10px; }
+.prod-header-info { flex:1; min-width:0; }
+.prod-title { font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:700; letter-spacing:.07em; color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.prod-meta { font-size:10px; color:rgba(255,255,255,.5); font-weight:500; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mission-badge { padding:4px 10px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:.06em; flex-shrink:0; }
+.badge-normale { background:rgba(22,163,74,.2); color:#86efac; }
+.badge-astreinte { background:rgba(245,158,11,.2); color:#fcd34d; }
+
+/* CARDS */
+.interventions-container { flex:1; overflow-y:auto; padding:12px 12px 90px; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:10px; }
+.intervention-card { background:white; border-radius:var(--radius); border:.5px solid var(--gris-border); box-shadow:var(--shadow); overflow:hidden; animation:slideIn .25s ease both; }
+@keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.card-header { background:var(--bleu); padding:9px 14px; display:flex; align-items:center; justify-content:space-between; }
+.card-num { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700; letter-spacing:.1em; color:white; }
+.card-delete { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.15); border:none; color:white; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.card-delete:active { transform:scale(.9); }
+.card-body { padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+.field-wrap { display:flex; flex-direction:column; gap:4px; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* Contrat */
+.seg-contrat-group { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+.seg-contrat { padding:10px 8px; border-radius:var(--radius-sm); border:1.5px solid var(--gris-border); background:#f8fafd; font-family:'Barlow',sans-serif; font-size:12px; font-weight:700; color:var(--gris-label); cursor:pointer; text-align:center; transition:all .15s; letter-spacing:.04em; }
+.seg-contrat.sel-contrat { background:#002D62; color:white; border-color:#002D62; }
+.seg-contrat.sel-hc { background:#dc2626; color:white; border-color:#dc2626; }
+.seg-contrat:active { transform:scale(.97); }
+
+/* Astreinte */
+.astreinte-section { background:#fffbeb; border:1px solid #fde68a; border-radius:var(--radius-sm); padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+.astreinte-tag { font-size:9px; font-weight:700; letter-spacing:.1em; color:#92400e; opacity:.8; }
+
+/* Fin lendemain */
+.fin-lendemain { display:inline-block; background:#fef3c7; color:#92400e; font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; border:1px solid #fde68a; margin-top:4px; }
+
+/* Textarea */
+.textarea-field { width:100%; padding:10px 38px 10px 12px; border:1.5px solid var(--gris-border); border-radius:var(--radius-sm); font-family:'Barlow',sans-serif; font-size:14px; color:var(--texte); background:#f8fafd; resize:none; min-height:72px; outline:none; transition:border-color .15s; }
+.textarea-field:focus { border-color:var(--bleu); background:white; }
+.textarea-wrap { position:relative; }
+.mic-btn { position:absolute; right:8px; bottom:8px; width:26px; height:26px; border-radius:50%; background:var(--bleu); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; opacity:.6; }
+.mic-btn:active { opacity:1; }
+
+/* Bottom bar */
+.bottom-bar { position:absolute; bottom:0; left:0; right:0; background:white; border-top:.5px solid var(--gris-border); padding:10px 14px; padding-bottom:calc(10px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; box-shadow:0 -4px 20px rgba(0,45,98,.10); z-index:10; }
+.btn-add { width:50px; height:50px; border-radius:50%; background:white; border:2px solid var(--bleu); color:var(--bleu); font-size:26px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .15s; font-weight:300; line-height:1; }
+.btn-add:active { transform:scale(.9); }
+.btn-submit { flex:1; padding:14px; background:var(--vert); color:white; border:none; border-radius:var(--radius); font-family:'Barlow Condensed',sans-serif; font-size:15px; font-weight:700; letter-spacing:.1em; cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+.btn-submit:active { transform:scale(.98); }
+.btn-submit:disabled { background:#c0cce0; cursor:not-allowed; }
+
+/* Screen 4 */
+#screen4 { background:var(--bleu); align-items:center; justify-content:center; }
+.confirm-content { display:flex; flex-direction:column; align-items:center; gap:20px; padding:40px 28px; text-align:center; animation:fadeUp .5s ease both; width:100%; max-width:400px; }
+.confirm-icon { width:76px; height:76px; background:#22c55e; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 12px rgba(34,197,94,.15),0 0 0 24px rgba(34,197,94,.07); }
+.confirm-title { font-family:'Barlow Condensed',sans-serif; font-size:26px; font-weight:800; letter-spacing:.06em; color:white; }
+.confirm-sub { font-size:13px; color:rgba(255,255,255,.6); line-height:1.6; max-width:240px; }
+.confirm-summary { background:rgba(255,255,255,.08); border-radius:var(--radius); padding:14px 18px; width:100%; text-align:left; border:.5px solid rgba(255,255,255,.15); }
+.confirm-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:.5px solid rgba(255,255,255,.1); gap:12px; }
+.confirm-row:last-child { border-bottom:none; }
+.confirm-key { font-size:11px; color:rgba(255,255,255,.45); font-weight:500; flex-shrink:0; }
+.confirm-val { font-size:11px; color:rgba(255,255,255,.9); font-weight:600; text-align:right; }
+.btn-restart { padding:14px 32px; background:white; color:var(--bleu); border:none; border-radius:var(--radius); font-family:'Barlow Condensed',sans-serif; font-size:15px; font-weight:700; letter-spacing:.1em; cursor:pointer; }
+.btn-restart:active { transform:scale(.97); }
+
+/* Toast */
+.toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(10px); background:rgba(13,30,58,.92); color:white; padding:10px 20px; border-radius:24px; font-size:13px; font-weight:500; opacity:0; transition:all .3s; pointer-events:none; z-index:1000; white-space:nowrap; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* Responsive */
+@media(min-width:600px) {
+  .s-body { padding:20px; max-width:580px; margin:0 auto; width:100%; }
+  .interventions-container { padding:16px 20px 100px; max-width:660px; margin:0 auto; width:100%; }
+  .bottom-bar { max-width:660px; left:50%; transform:translateX(-50%); border-radius:var(--radius) var(--radius) 0 0; }
+}
+@media(min-width:1024px) {
+  .s-body { max-width:680px; }
+  .interventions-container { max-width:740px; }
+}
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-thumb { background:rgba(0,45,98,.2); border-radius:2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- SCREEN 1 -->
+<div class="screen active" id="screen1">
+  <div class="s1-content">
+    <div class="logo-row">
+      <svg width="70" height="70" viewBox="0 0 70 70" fill="none">
+        <rect x="2" y="2" width="28" height="28" rx="5" fill="white"/>
+        <rect x="40" y="2" width="28" height="28" rx="5" fill="white"/>
+        <rect x="2" y="40" width="28" height="28" rx="5" fill="white"/>
+        <rect x="40" y="40" width="28" height="28" rx="5" fill="white"/>
+        <circle cx="35" cy="35" r="9" fill="#002D62"/>
+        <rect x="31.5" y="27" width="7" height="13" rx="3.5" fill="white"/>
+      </svg>
+      <div>
+        <div class="logo-groupe">GROUPE</div>
+        <div class="logo-adf">ADF</div>
+        <div class="logo-tagline">SMART INDUSTRIAL SOLUTIONS</div>
+      </div>
+    </div>
+    <div class="s1-divider"></div>
+    <div class="s1-title">JOURNAL DE PRODUCTION JOURNALIER</div>
+    <button class="btn-start" onclick="goTo(1,2)">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><polygon points="7,3 19,11 7,19" fill="#002D62"/></svg>
+    </button>
+    <div class="s1-cta">COMMENCER MA JOURNÉE</div>
+  </div>
+</div>
+
+<!-- SCREEN 2 -->
+<div class="screen" id="screen2">
+  <div class="s-header">
+    <div class="header-row">
+      <button class="btn-back" onclick="goTo(2,1)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="header-title">CONFIGURATION DU JOUR</div>
+    </div>
+  </div>
+  <div class="s-body">
+
+    <div class="form-card">
+      <label class="field-label">TECHNICIEN</label>
+      <select class="field-input" id="sel_tech">
+        <option value="">Sélectionner...</option>
+        <option>LEONZ</option><option>STEVEN</option><option>YOANN</option><option>ERIC</option>
+        <option>GAEL</option><option>JONATHAN</option><option>JULIEN</option><option>STEPHANE</option>
+        <option>KEVIN</option><option>SERAPHIN</option><option>GUILLO</option>
+      </select>
+    </div>
+
+    <div class="form-card">
+      <label class="field-label">ACCOMPAGNÉ PAR (optionnel)</label>
+      <select class="field-input" id="sel_binome">
+        <option value="">Seul / Aucun</option>
+        <option>LEONZ</option><option>STEVEN</option><option>YOANN</option><option>ERIC</option>
+        <option>GAEL</option><option>JONATHAN</option><option>JULIEN</option><option>STEPHANE</option>
+        <option>KEVIN</option><option>SERAPHIN</option><option>GUILLO</option>
+      </select>
+    </div>
+
+    <div class="form-card">
+      <label class="field-label">DATE DE LA MISSION</label>
+      <input type="date" class="field-input" id="sel_date">
+    </div>
+
+    <div class="form-card">
+      <label class="field-label">TYPE DE MISSION</label>
+      <div class="seg-group">
+        <button class="seg-option active" id="seg_normale" onclick="setMission('Normale')">Journée Normale</button>
+        <button class="seg-option" id="seg_astreinte" onclick="setMission('Astreinte')">Astreinte / Urgence</button>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btn_suivant" onclick="goToProduction()" disabled>
+      SUIVANT
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- SCREEN 3 -->
+<div class="screen" id="screen3">
+  <div class="prod-header">
+    <div class="prod-header-row">
+      <button class="btn-back" onclick="goTo(3,2)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="prod-header-info">
+        <div class="prod-title" id="prod_title">PRODUCTION</div>
+        <div class="prod-meta" id="prod_meta">—</div>
+      </div>
+      <span class="mission-badge badge-normale" id="mission_badge">NORMALE</span>
+    </div>
+  </div>
+  <div class="interventions-container" id="interventions_list"></div>
+  <div class="bottom-bar">
+    <button class="btn-add" onclick="addIntervention()" title="Ajouter un site">+</button>
+    <button class="btn-submit" id="btn_submit" onclick="submitJournee()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l4 4 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      SOUMETTRE MA JOURNÉE
+    </button>
+  </div>
+</div>
+
+<!-- SCREEN 4 -->
+<div class="screen" id="screen4">
+  <div class="confirm-content">
+    <div class="confirm-icon">
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none"><path d="M7 19l7 7 17-17" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="confirm-title">JOURNÉE SOUMISE</div>
+    <div class="confirm-sub">Votre rapport de production a été enregistré avec succès.</div>
+    <div class="confirm-summary" id="confirm_summary"></div>
+    <button class="btn-restart" onclick="restart()">NOUVELLE JOURNÉE</button>
+  </div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ▼ COLLE TON URL APPS SCRIPT ICI ▼
+const APPS_SCRIPT_URL = 'COLLER_URL_ICI';
+
+const SITES = ['Vaux-le-pénil','Créteil','Conflans','Villepinte','St-Geneviève','Houdan','Vulaines','St-Fargeau','Rambouillet','Coulommiers','Ecquevilly','Limeil','Montereau','Cesson','Combs-la-Ville','Brie','Lagny','Rosny','Plaisir','Montlhéry','Chelles','St-Arnoult','Poincy','Total','Tremblay','Lizy','Domont'];
+
+let state = { tech:'', binome:'', date:'', mission:'Normale', interventions:[] };
+let counter = 0;
+
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  document.getElementById('sel_date').value = `${yyyy}-${mm}-${dd}`;
+  state.date = `${dd}/${mm}/${yyyy}`;
+  document.getElementById('sel_tech').addEventListener('change', e => { state.tech = e.target.value; updateBtn2(); });
+  document.getElementById('sel_binome').addEventListener('change', e => { state.binome = e.target.value; });
+  document.getElementById('sel_date').addEventListener('change', e => {
+    const [y,m,d] = e.target.value.split('-');
+    state.date = `${d}/${m}/${y}`;
+  });
+});
+
+function goTo(from, to) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen' + to).classList.add('active');
+}
+
+function setMission(type) {
+  state.mission = type;
+  document.getElementById('seg_normale').classList.toggle('active', type === 'Normale');
+  document.getElementById('seg_astreinte').classList.toggle('active', type === 'Astreinte');
+  updateBtn2();
+  if(state.interventions.length) updateAllCards();
+}
+
+function updateBtn2() {
+  document.getElementById('btn_suivant').disabled = !state.tech;
+}
+
+function goToProduction() {
+  document.getElementById('prod_title').textContent = 'PRODUCTION — ' + state.date;
+  document.getElementById('prod_meta').textContent = state.tech + (state.binome ? ' + ' + state.binome : '') + ' — ' + (state.mission === 'Astreinte' ? 'Astreinte / Urgence' : 'Journée Normale');
+  const badge = document.getElementById('mission_badge');
+  badge.textContent = state.mission === 'Astreinte' ? 'ASTREINTE' : 'NORMALE';
+  badge.className = 'mission-badge ' + (state.mission === 'Astreinte' ? 'badge-astreinte' : 'badge-normale');
+  document.getElementById('interventions_list').innerHTML = '';
+  state.interventions = [];
+  counter = 0;
+  goTo(2, 3);
+  requestAnimationFrame(() => requestAnimationFrame(() => addIntervention()));
+}
+
+function addIntervention() {
+  counter++;
+  const id = counter;
+  state.interventions.push({ id, clientSite:'', heureDebut:'', heureFin:'', contrat:'', heureAppel:'', heureArrivee:'', description:'', finLendemain:false });
+  renderCard(id);
+  setTimeout(() => {
+    const el = document.getElementById('card_' + id);
+    if(el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 120);
+}
+
+function siteOptions(selected) {
+  return '<option value="">Sélectionner un site...</option>' + SITES.map(s => '<option value="' + s + '"' + (s === selected ? ' selected' : '') + '>' + s + '</option>').join('');
+}
+
+function renderCard(id) {
+  const isAstreinte = state.mission === 'Astreinte';
+  const list = document.getElementById('interventions_list');
+  const idx = state.interventions.findIndex(i => i.id === id);
+  const d = state.interventions[idx];
+  const canDelete = state.interventions.length > 1;
+  const lendemainBadge = d.finLendemain ? '<span class="fin-lendemain">&#9888; Fin le lendemain (J+1)</span>' : '';
+  const cC = d.contrat === 'CONTRAT' ? ' sel-contrat' : '';
+  const cH = d.contrat === 'HORS CONTRAT' ? ' sel-hc' : '';
+
+  const card = document.createElement('div');
+  card.className = 'intervention-card';
+  card.id = 'card_' + id;
+
+  card.innerHTML =
+    '<div class="card-header">' +
+      '<div class="card-num">INTERVENTION N\u00b0' + (idx+1) + '</div>' +
+      (canDelete ? '<button class="card-delete" onclick="deleteCard(' + id + ')">&#x2715;</button>' : '<div></div>') +
+    '</div>' +
+    '<div class="card-body">' +
+
+      '<div class="field-wrap">' +
+        '<label class="field-label">CLIENT / SITE</label>' +
+        '<select class="field-input" onchange="updateField(' + id + ',\'clientSite\',this.value)">' + siteOptions(d.clientSite) + '</select>' +
+      '</div>' +
+
+      (isAstreinte ?
+        '<div class="astreinte-section">' +
+          '<div class="astreinte-tag">&#9889; INFORMATIONS ASTREINTE</div>' +
+          '<div class="field-row">' +
+            '<div class="field-wrap"><label class="field-label">HEURE D\'APPEL</label>' +
+              '<input type="time" class="field-input" value="' + (d.heureAppel||'') + '" onchange="updateField(' + id + ',\'heureAppel\',this.value)"/></div>' +
+            '<div class="field-wrap"><label class="field-label">HEURE ARRIV\u00c9E</label>' +
+              '<input type="time" class="field-input" value="' + (d.heureArrivee||'') + '" onchange="updateField(' + id + ',\'heureArrivee\',this.value)"/></div>' +
+          '</div>' +
+        '</div>'
+      : '') +
+
+      '<div class="field-wrap">' +
+        '<label class="field-label">CONTRAT</label>' +
+        '<div class="seg-contrat-group">' +
+          '<button class="seg-contrat' + cC + '" onclick="setContrat(' + id + ',\'CONTRAT\',this)">CONTRAT</button>' +
+          '<button class="seg-contrat' + cH + '" onclick="setContrat(' + id + ',\'HORS CONTRAT\',this)">HORS CONTRAT</button>' +
+        '</div>' +
+      '</div>' +
+
+      (isAstreinte ?
+        '<div class="field-wrap">' +
+          '<label class="field-label">HEURE FIN</label>' +
+          '<input type="time" class="field-input" id="fin_' + id + '" value="' + (d.heureFin||'') + '" onchange="updateHeures(' + id + ',this.value)"/>' +
+          lendemainBadge +
+        '</div>'
+      :
+        '<div class="field-row">' +
+          '<div class="field-wrap"><label class="field-label">D\u00c9BUT</label>' +
+            '<input type="time" class="field-input" id="debut_' + id + '" value="' + (d.heureDebut||'') + '" onchange="updateDebutFin(' + id + ')"/></div>' +
+          '<div class="field-wrap"><label class="field-label">FIN</label>' +
+            '<input type="time" class="field-input" id="fin_' + id + '" value="' + (d.heureFin||'') + '" onchange="updateDebutFin(' + id + ')"/>' +
+            lendemainBadge + '</div>' +
+        '</div>'
+      ) +
+
+      '<div class="field-wrap">' +
+        '<label class="field-label">DESCRIPTION DES TRAVAUX <span style="font-weight:400;opacity:.5;font-size:9px;">— micro clavier disponible</span></label>' +
+        '<div class="textarea-wrap">' +
+          '<textarea class="textarea-field" placeholder="D\u00e9crivez l\'intervention..." oninput="updateField(' + id + ',\'description\',this.value)">' + (d.description||'') + '</textarea>' +
+          '<button class="mic-btn" onclick="triggerMic(' + id + ')">' +
+            '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="4" y="0" width="4" height="7" rx="2" fill="white"/><path d="M2 6c0 2.2 1.8 4 4 4s4-1.8 4-4" stroke="white" stroke-width="1.2" fill="none" stroke-linecap="round"/><line x1="6" y1="10" x2="6" y2="12" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+
+    '</div>';
+
+  list.appendChild(card);
+  checkSubmit();
+}
+
+function setContrat(id, val, btn) {
+  const item = state.interventions.find(i => i.id === id);
+  if(!item) return;
+  item.contrat = val;
+  const card = document.getElementById('card_' + id);
+  card.querySelectorAll('.seg-contrat').forEach(b => b.classList.remove('sel-contrat','sel-hc'));
+  btn.classList.add(val === 'CONTRAT' ? 'sel-contrat' : 'sel-hc');
+  checkSubmit();
+}
+
+function updateDebutFin(id) {
+  const item = state.interventions.find(i => i.id === id);
+  if(!item) return;
+  const debutEl = document.getElementById('debut_' + id);
+  const finEl = document.getElementById('fin_' + id);
+  if(debutEl) item.heureDebut = debutEl.value;
+  if(finEl) item.heureFin = finEl.value;
+  // Détection passage minuit
+  if(item.heureDebut && item.heureFin) {
+    const [hd,md] = item.heureDebut.split(':').map(Number);
+    const [hf,mf] = item.heureFin.split(':').map(Number);
+    item.finLendemain = (hf*60+mf) < (hd*60+md);
+  } else { item.finLendemain = false; }
+  // Mettre à jour le badge sans re-render
+  const card = document.getElementById('card_' + id);
+  if(card) {
+    card.querySelectorAll('.fin-lendemain').forEach(b => b.remove());
+    if(item.finLendemain && finEl) {
+      const badge = document.createElement('span');
+      badge.className = 'fin-lendemain';
+      badge.innerHTML = '&#9888; Fin le lendemain (J+1)';
+      finEl.parentElement.appendChild(badge);
+    }
+  }
+  checkSubmit();
+}
+
+// Pour astreinte : uniquement heure fin sans début
+function updateField(id, field, value) {
+  const item = state.interventions.find(i => i.id === id);
+  if(!item) return;
+  item[field] = value;
+  // Passage minuit mode astreinte (heureAppel vs heureFin)
+  if(field === 'heureFin' && state.mission === 'Astreinte') {
+    const ref = item.heureAppel || item.heureArrivee;
+    if(ref && item.heureFin) {
+      const [hr, mr] = ref.split(':').map(Number);
+      const [hf, mf] = item.heureFin.split(':').map(Number);
+      item.finLendemain = (hf*60+mf) < (hr*60+mr);
+      const card = document.getElementById('card_' + id);
+      if(card) {
+        card.querySelectorAll('.fin-lendemain').forEach(b => b.remove());
+        if(item.finLendemain) {
+          const finEl = document.getElementById('fin_' + id);
+          if(finEl) {
+            const badge = document.createElement('span');
+            badge.className = 'fin-lendemain';
+            badge.innerHTML = '&#9888; Fin le lendemain (J+1)';
+            finEl.parentElement.appendChild(badge);
+          }
+        }
+      }
+    }
+  }
+  checkSubmit();
+}
+
+function updateAllCards() {
+  const ids = state.interventions.map(i => i.id);
+  document.getElementById('interventions_list').innerHTML = '';
+  ids.forEach(id => renderCard(id));
+}
+
+function deleteCard(id) {
+  if(state.interventions.length <= 1) return;
+  state.interventions = state.interventions.filter(i => i.id !== id);
+  const el = document.getElementById('card_' + id);
+  if(el) {
+    el.style.cssText = 'opacity:0;transform:scale(0.97);transition:all .2s ease;';
+    setTimeout(() => {
+      el.remove();
+      document.querySelectorAll('.intervention-card').forEach((c,i) => {
+        const n = c.querySelector('.card-num');
+        if(n) n.textContent = 'INTERVENTION N\u00b0' + (i+1);
+      });
+      checkSubmit();
+    }, 200);
+  }
+}
+
+function checkSubmit() {
+  const isAstreinte = state.mission === 'Astreinte';
+  const ok = state.interventions.every(i => {
+    if(!i.clientSite) return false;
+    if(!i.contrat) return false;
+    if(!i.heureFin) return false;
+    if(!isAstreinte && !i.heureDebut) return false;
+    return true;
+  });
+  document.getElementById('btn_submit').disabled = !ok;
+}
+
+function triggerMic(id) {
+  showToast('Appuyez sur l\'icône micro de votre clavier');
+  const card = document.getElementById('card_' + id);
+  if(card) { const ta = card.querySelector('textarea'); if(ta) ta.focus(); }
+}
+
+async function submitJournee() {
+  const btn = document.getElementById('btn_submit');
+  if(btn.disabled) return;
+  if(APPS_SCRIPT_URL === 'COLLER_URL_ICI') { showToast('Configure d\'abord l\'URL Apps Script'); return; }
+  btn.innerHTML = 'Envoi en cours...';
+  btn.disabled = true;
+  const payload = {
+    technicien: state.tech,
+    binome: state.binome || 'Seul',
+    date: state.date,
+    typeMission: state.mission,
+    heureSoumission: new Date().toLocaleString('fr-FR'),
+    nbInterventions: state.interventions.length,
+    interventions: state.interventions.map((inv, idx) => ({
+      numero: idx+1,
+      clientSite: inv.clientSite,
+      contrat: inv.contrat,
+      heureDebut: inv.heureDebut || '',
+      heureFin: inv.heureFin,
+      finLendemain: inv.finLendemain ? 'OUI' : 'NON',
+      heureAppel: inv.heureAppel || '',
+      heureArrivee: inv.heureArrivee || '',
+      description: inv.description || ''
+    }))
+  };
+  try {
+    await fetch(APPS_SCRIPT_URL, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const sum = document.getElementById('confirm_summary');
+    sum.innerHTML =
+      '<div class="confirm-row"><span class="confirm-key">Technicien</span><span class="confirm-val">' + payload.technicien + '</span></div>' +
+      (payload.binome !== 'Seul' ? '<div class="confirm-row"><span class="confirm-key">Bin\u00f4me</span><span class="confirm-val">' + payload.binome + '</span></div>' : '') +
+      '<div class="confirm-row"><span class="confirm-key">Date</span><span class="confirm-val">' + payload.date + '</span></div>' +
+      '<div class="confirm-row"><span class="confirm-key">Mission</span><span class="confirm-val">' + payload.typeMission + '</span></div>' +
+      '<div class="confirm-row"><span class="confirm-key">Sites</span><span class="confirm-val">' + payload.nbInterventions + ' intervention(s)</span></div>' +
+      '<div class="confirm-row"><span class="confirm-key">Soumis \u00e0</span><span class="confirm-val">' + payload.heureSoumission + '</span></div>';
+    goTo(3, 4);
+  } catch(err) {
+    btn.innerHTML = '\u2713 SOUMETTRE MA JOURN\u00c9E';
+    btn.disabled = false;
+    showToast('Erreur réseau — vérifie ta connexion');
+  }
+}
+
+function restart() {
+  state = { tech:'', binome:'', date:'', mission:'Normale', interventions:[] };
+  counter = 0;
+  document.getElementById('sel_tech').value = '';
+  document.getElementById('sel_binome').value = '';
+  document.getElementById('seg_normale').classList.add('active');
+  document.getElementById('seg_astreinte').classList.remove('active');
+  document.getElementById('btn_suivant').disabled = true;
+  goTo(4, 1);
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
